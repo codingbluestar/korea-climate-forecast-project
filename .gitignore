@@ -1,0 +1,20 @@
+# secrets (API key / settings — plain text)
+climy_config.json
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+
+# ML model files — NOT needed at runtime (the app serves everything from
+# climate_data.json). Kept out of the repo to stay small (~1.3GB of pkl locally).
+# To regenerate climate_data.json you need the source models + train_models.py/gen_climate.py.
+model_*.pkl
+
+# generated artifacts
+climy_component/
+preview.html
+*.png
+
+# stray scratch file (not part of the project)
+steve_height =.py

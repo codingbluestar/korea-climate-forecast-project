@@ -1,0 +1,38 @@
+<script>
+/* Streamlit 양방향 컴포넌트 프로토콜 (viz_template.html 뒤에 append)
+   - 지역 클릭 시 { station, n } 을 Streamlit 으로 전송
+   - Streamlit → {theme, pin} 렌더 인자를 받아 테마/고정지역 동기화        */
+(function () {
+  var _clickN = 0, _pinnedName = null;
+  function stSend(type, extra) {
+    parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+  }
+  function stSetValue(v) { stSend("streamlit:setComponentValue", { value: v, dataType: "json" }); }
+  function stSetHeight(h) { stSend("streamlit:setFrameHeight", { height: h }); }
+
+  var cvEl = document.getElementById("map");
+  if (cvEl) {
+    cvEl.addEventListener("click", function (e) {
+      var r = cvEl.getBoundingClientRect();
+      var s = pickStation(e.clientX - r.left, e.clientY - r.top);   // 전역(메인 스크립트)
+      if (s >= 0) { _clickN++; stSetValue({ station: STN[s].name, n: _clickN }); }
+    });
+  }
+
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.type !== "streamlit:render") return;
+    var args = e.data.args || {};
+    if (args.theme && typeof applyTheme === "function") { try { applyTheme(args.theme); } catch (_) {} }
+    if (args.lang && typeof applyLang === "function") { try { applyLang(args.lang); } catch (_) {} }
+    if (args.pin && args.pin !== _pinnedName) {
+      var i = -1;
+      for (var k = 0; k < STN.length; k++) { if (STN[k].name === args.pin) { i = k; break; } }
+      if (i >= 0) { _pinnedName = args.pin; try { openPin(i); } catch (_) {} }
+    }
+    stSetHeight(724);
+  });
+
+  stSend("streamlit:componentReady", { apiVersion: 1 });
+  stSetHeight(724);
+})();
+</script>

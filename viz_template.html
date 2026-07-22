@@ -1,0 +1,368 @@
+<meta charset="utf-8">
+<style>
+  :root{
+    --bg:#05070f; --bg2:#0a1330; --panel:rgba(10,16,32,.82); --line:#1b2743;
+    --accent:#22d3ee; --accent2:#a855f7; --txt:#dbe4ff; --dim:#7c89b0;
+    --btn:rgba(255,255,255,.04); --btnOn:rgba(34,211,238,.16);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{background:var(--bg); color:var(--txt);
+    font-family:"Pretendard","Segoe UI",system-ui,sans-serif; overflow:hidden; user-select:none}
+  #wrap{position:relative; width:100%; height:706px;
+    background:radial-gradient(120% 90% at 50% 0%,var(--bg2) 0%,var(--bg) 62%,var(--bg) 100%);
+    border:1px solid var(--line); border-radius:16px; overflow:hidden}
+
+  #topbar{position:absolute; top:0; left:0; right:0; height:62px; z-index:6;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 18px;
+    background:linear-gradient(180deg,var(--bg) ,transparent)}
+  #clock{display:flex; align-items:baseline; gap:10px; flex:none}
+  #yr{font-size:28px; font-weight:800; letter-spacing:1px; color:var(--txt); text-shadow:0 0 16px var(--accent)}
+  #dt{font-size:14px; color:var(--dim)}
+  #season{font-size:13px; font-weight:600; padding:2px 9px; border-radius:20px; border:1px solid var(--line); background:var(--btn)}
+  #badge{font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; letter-spacing:.4px}
+  .b-obs{background:rgba(34,211,238,.15); color:#67e8f9; border:1px solid rgba(34,211,238,.4)}
+  .b-pred{background:rgba(168,85,247,.16); color:#c98bef; border:1px solid rgba(168,85,247,.45)}
+
+  #legend{display:flex; align-items:center; gap:7px; font-size:11px; color:var(--dim); flex:none}
+  #legtype{font-weight:700; color:var(--txt); margin-right:2px}
+  #legbar{width:132px; height:10px; border-radius:6px; border:1px solid var(--line)}
+
+  #map{position:absolute; inset:0; width:100%; height:100%; display:block}
+
+  #tip{position:absolute; z-index:8; pointer-events:none; min-width:150px; padding:9px 12px;
+    background:var(--panel); border:1px solid var(--accent); border-radius:10px;
+    box-shadow:0 0 22px rgba(34,211,238,.3); backdrop-filter:blur(6px);
+    font-size:12px; opacity:0; transition:opacity .12s; transform:translate(-50%,-112%)}
+  #tip.on{opacity:1}
+  #tip .t-name{font-weight:700; font-size:13px; margin-bottom:4px}
+  #tip .t-row{display:flex; justify-content:space-between; gap:14px; padding:1px 0}
+  #tip .t-row span{color:var(--dim)}
+  #tip .t-row b{font-weight:800}
+  #tip .t-sub{color:var(--dim); font-size:11px; margin-top:4px}
+
+  #pin{position:absolute; top:72px; right:16px; z-index:7; width:238px; padding:16px;
+    background:var(--panel); border:1px solid var(--accent2); border-radius:14px;
+    box-shadow:0 0 30px rgba(168,85,247,.25); backdrop-filter:blur(8px);
+    opacity:0; transform:translateY(-8px) scale(.97); pointer-events:none; transition:.18s}
+  #pin.on{opacity:1; transform:none; pointer-events:auto}
+  #pin .p-x{position:absolute; top:10px; right:12px; width:22px; height:22px; cursor:pointer;
+    border-radius:6px; display:flex; align-items:center; justify-content:center;
+    color:var(--dim); font-size:16px; border:1px solid transparent}
+  #pin .p-x:hover{color:var(--txt); border-color:var(--line); background:var(--btn)}
+  #pin .p-name{font-size:18px; font-weight:800}
+  #pin .p-id{font-size:11px; color:var(--dim); margin-bottom:10px}
+  #pin .p-typelbl{font-size:11px; color:var(--dim); margin-bottom:2px}
+  #pin .p-val{font-size:38px; font-weight:800; line-height:1}
+  #pin .p-date{font-size:12px; color:var(--dim); margin:4px 0 10px}
+  #pin .p-list{display:flex; flex-direction:column; gap:2px; margin-bottom:8px}
+  #pin .pl-row{display:flex; justify-content:space-between; font-size:12px; padding:3px 0}
+  #pin .pl-row span{color:var(--dim)}
+  #pin .pl-row b{font-weight:800}
+  #pin .p-row{display:flex; justify-content:space-between; font-size:12px; padding:5px 0; border-top:1px solid var(--line)}
+  #pin .p-row b{font-weight:700}
+  #spark{width:100%; height:52px; margin-top:12px; display:block; border-radius:8px; background:var(--btn); border:1px solid var(--line)}
+  #pin .p-spark-lbl{font-size:10px; color:var(--dim); margin-top:6px; text-align:center}
+
+  #ctrls{position:absolute; left:0; right:0; bottom:0; z-index:6; padding:12px 22px 14px;
+    background:linear-gradient(0deg,var(--bg),var(--bg) 55%,transparent)}
+  .row{display:flex; align-items:center; gap:14px}
+  #play{width:42px; height:42px; flex:none; border-radius:12px; cursor:pointer;
+    border:1px solid var(--accent); background:var(--btnOn); color:var(--txt);
+    font-size:17px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 14px rgba(34,211,238,.25)}
+  #play:hover{filter:brightness(1.2)}
+  .slwrap{flex:1; display:flex; flex-direction:column; gap:3px}
+  .sllbl{display:flex; justify-content:space-between; font-size:11px; color:var(--dim)}
+  input[type=range]{-webkit-appearance:none; width:100%; height:6px; border-radius:6px; background:var(--line); outline:none; cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); border:2px solid var(--bg)}
+  #speed::-webkit-slider-thumb{background:var(--accent2); box-shadow:0 0 10px var(--accent2)}
+  #spdVal{font-weight:800; color:var(--accent2); min-width:82px; text-align:right}
+  #timeVal{font-weight:700; color:var(--accent)}
+  #hint{margin-top:9px; font-size:11px; color:var(--dim); text-align:center}
+  kbd{font-family:inherit; background:var(--btn); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:10px; color:var(--txt)}
+</style>
+
+<div id="wrap">
+  <div id="topbar">
+    <div id="clock"><span id="yr">1970</span><span id="dt"></span><span id="season"></span><span id="badge" class="b-obs">관측</span></div>
+    <div id="legend"><span id="legtype"></span><span id="legmin"></span><canvas id="legbar" width="150" height="10"></canvas><span id="legmax"></span></div>
+  </div>
+
+  <canvas id="map"></canvas>
+  <div id="tip"></div>
+
+  <div id="pin">
+    <div class="p-x">✕</div>
+    <div class="p-name"></div><div class="p-id"></div>
+    <div class="p-typelbl"></div><div class="p-val"></div><div class="p-date"></div>
+    <div class="p-list"></div>
+    <div class="p-row"><span class="l-trend">장기 추세</span><b class="p-slope"></b></div>
+    <div class="p-row"><span class="l-vs">1970년대 대비</span><b class="p-delta"></b></div>
+    <div class="p-row"><span class="l-season">계절</span><b class="p-season"></b></div>
+    <canvas id="spark" width="206" height="52"></canvas>
+    <div class="p-spark-lbl"></div>
+  </div>
+
+  <div id="ctrls">
+    <div class="row">
+      <div id="play">▶</div>
+      <div class="slwrap"><div class="sllbl"><span class="l-time">시간</span><span id="timeVal"></span></div><input type="range" id="time" min="0" value="0"></div>
+    </div>
+    <div class="row" style="margin-top:9px">
+      <div class="l-speed" style="width:42px; text-align:center; font-size:11px; color:var(--dim)">속도</div>
+      <div class="slwrap"><div class="sllbl"><span class="l-playspeed">재생 속도</span><span id="spdVal"></span></div><input type="range" id="speed" min="1" max="9" step="1" value="4"></div>
+    </div>
+    <div id="hint"><kbd>Space</kbd> 재생/정지 · <kbd>1</kbd>~<kbd>9</kbd> 속도 · 지역에 마우스를 올리면 <b>모든 기후 데이터</b> 표시 · 클릭: 상세 창 고정</div>
+  </div>
+</div>
+
+<script>
+const GEO = /*__GEO__*/;
+const CLIM = /*__CLIMATE__*/;
+const THEME0 = "__THEME__";
+
+// ── data ──
+const STN=CLIM.stations, NS=STN.length, NF=CLIM.nFrames;
+const GRIDS=CLIM.grids, OFFMIN=CLIM.offMin, OFFMAX=CLIM.offMax;
+const TYPES=CLIM.types, RANGES=CLIM.ranges, SLOPES=CLIM.slopes;
+const TKEYS=TYPES.map(t=>t.key);
+const START_MS=Date.parse(CLIM.start+"T00:00:00Z"), STEP_MS=CLIM.stepDays*86400000;
+const REF_MS=Date.parse(CLIM.refYear+"-01-01T00:00:00Z");
+const FPY=365.25/CLIM.stepDays;
+const typeMeta=k=>TYPES.find(t=>t.key===k);
+
+// ── i18n ──
+let LANG = "ko";
+const I18N = {
+  ko:{seasons:["겨울","겨울","봄","봄","봄","여름","여름","여름","가을","가을","가을","겨울"],
+      obs:"관측",pred:"예측",stationId:"관측소 번호",trend:"장기 추세",vs1970:"1970년대 대비",season:"계절",perDec:"/10년",
+      time:"시간",speed:"속도",playspeed:"재생 속도",
+      annual:function(l){return "연평균 "+l+" 추이 (1970 → 2126)";},
+      hint:'<kbd>Space</kbd> 재생/정지 · <kbd>1</kbd>~<kbd>9</kbd> 속도 · 지역에 마우스를 올리면 <b>모든 기후 데이터</b> 표시 · 클릭: 상세 창 고정',
+      types:{avg:"평균기온",min:"최저기온",max:"최고기온",rhm:"습도",rn:"강수량",ws:"풍속"},
+      cities:{"서울":"서울","인천":"인천","대전":"대전","대구":"대구","광주":"광주","부산":"부산","제주":"제주"}},
+  en:{seasons:["Winter","Winter","Spring","Spring","Spring","Summer","Summer","Summer","Fall","Fall","Fall","Winter"],
+      obs:"Observed",pred:"Forecast",stationId:"Station ID",trend:"Trend",vs1970:"vs 1970s",season:"Season",perDec:"/dec",
+      time:"Time",speed:"Speed",playspeed:"Play speed",
+      annual:function(l){return "Annual "+l+" (1970 → 2126)";},
+      hint:'<kbd>Space</kbd> play/pause · <kbd>1</kbd>–<kbd>9</kbd> speed · hover a region for <b>all climate data</b> · click: pin panel',
+      types:{avg:"Avg temp",min:"Min temp",max:"Max temp",rhm:"Humidity",rn:"Precip",ws:"Wind"},
+      cities:{"서울":"Seoul","인천":"Incheon","대전":"Daejeon","대구":"Daegu","광주":"Gwangju","부산":"Busan","제주":"Jeju"}}
+};
+const TX = function(){ return I18N[LANG] || I18N.ko; };
+const typeName = function(k){ return TX().types[k] || (typeMeta(k)?typeMeta(k).label:k); };
+const cityName = function(n){ return TX().cities[n] || n; };
+const MON_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+// 모든 기후 타입을 항상 표시. 지도 색상은 평균기온(avg)으로 고정.
+const sel=new Set(TKEYS), fillType="avg";
+const selOrder=()=>TKEYS.filter(k=>sel.has(k));
+
+// ── theme ──
+const THEMES={
+  dark:{bg:"#05070f",bg2:"#0a1330",panel:"rgba(10,16,32,.82)",line:"#1b2743",txt:"#dbe4ff",dim:"#7c89b0",
+        btn:"rgba(255,255,255,.04)",btnOn:"rgba(34,211,238,.16)",glow:1,prov:"rgba(120,240,255,.55)",provGlow:"rgba(34,211,238,.9)",fillA:.5},
+  light:{bg:"#eef2fb",bg2:"#dbe6f8",panel:"rgba(255,255,255,.92)",line:"#c4d0e8",txt:"#16203a",dim:"#5a6789",
+        btn:"rgba(20,40,90,.05)",btnOn:"rgba(14,140,180,.14)",glow:.35,prov:"rgba(20,90,120,.65)",provGlow:"rgba(20,120,160,.5)",fillA:.62},
+};
+let TH=THEMES[THEME0]||THEMES.dark;
+function applyTheme(name){
+  TH=THEMES[name]||THEMES.dark; const r=document.documentElement.style;
+  for(const k of ["bg","bg2","panel","line","txt","dim","btn","btnOn"]) r.setProperty("--"+k,TH[k]);
+  buildLegend(); draw();
+}
+
+// ── palettes ──
+const PAL={
+  temp:[[0,[59,7,100]],[.12,[67,56,202]],[.30,[6,182,212]],[.45,[34,197,94]],[.60,[234,179,8]],[.78,[249,115,22]],[1,[239,68,68]]],
+  rhm:[[0,[150,100,50]],[.35,[200,160,80]],[.6,[70,170,175]],[1,[24,80,205]]],
+  rn:[[0,[70,80,105]],[.28,[46,130,205]],[.65,[86,86,224]],[1,[150,60,220]]],
+  ws:[[0,[26,64,66]],[.4,[16,155,140]],[.7,[86,220,120]],[1,[196,240,64]]],
+};
+const palOf=t=>(t==="avg"||t==="min"||t==="max")?PAL.temp:PAL[t];
+function scaleColor(v,type){
+  const rg=RANGES[type], stops=palOf(type);
+  let p=(v-rg[0])/(rg[1]-rg[0]); p=Math.max(0,Math.min(1,p));
+  for(let i=1;i<stops.length;i++){
+    if(p<=stops[i][0]){const a=stops[i-1],b=stops[i],k=(p-a[0])/(b[0]-a[0]);
+      return [Math.round(a[1][0]+(b[1][0]-a[1][0])*k),Math.round(a[1][1]+(b[1][1]-a[1][1])*k),Math.round(a[1][2]+(b[1][2]-a[1][2])*k)];}
+  }
+  return stops[stops.length-1][1];
+}
+const rgb=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a==null?1:a})`;
+
+// ── projection ──
+const bb=GEO.bbox, midLat=(bb.minLat+bb.maxLat)/2, cosMid=Math.cos(midLat*Math.PI/180);
+const spanX=(bb.maxLon-bb.minLon)*cosMid, spanY=(bb.maxLat-bb.minLat);
+let scale=1, offX=0, offY=0;
+function projInit(w,h){const padX=w*0.06,top=64,bot=126,availW=w-padX*2,availH=h-top-bot;
+  scale=Math.min(availW/spanX,availH/spanY); offX=(w-spanX*scale)/2; offY=top+(availH-spanY*scale)/2;}
+const PX=lon=>offX+(lon-bb.minLon)*cosMid*scale;
+const PY=lat=>offY+(bb.maxLat-lat)*scale;
+
+// ── IDW weights ──
+const TRI=GEO.triangles, NT=TRI.length; const triW=[];
+for(const t of TRI){const cx=(t[0][0]+t[1][0]+t[2][0])/3,cy=(t[0][1]+t[1][1]+t[2][1])/3;
+  let w=new Float64Array(NS),sum=0;
+  for(let i=0;i<NS;i++){const dx=(cx-STN[i].lon)*cosMid,dy=cy-STN[i].lat,wi=1/(dx*dx+dy*dy+0.004);w[i]=wi;sum+=wi;}
+  for(let i=0;i<NS;i++)w[i]/=sum; triW.push(w);}
+
+// ── value access ──
+function doyOf(ms){const d=new Date(ms);return Math.floor((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,0))/86400000);}
+function interp(grid,s,frameF){const f0=Math.floor(frameF),f1=Math.min(NF-1,f0+1),a=frameF-f0;return grid[s][f0]*(1-a)+grid[s][f1]*a;}
+function valueAt(s,frameF,type){
+  if(type==="avg")return interp(GRIDS.avg,s,frameF);
+  if(type==="min"||type==="max"){const off=(type==="min"?OFFMIN:OFFMAX)[s];const doy=Math.max(0,Math.min(365,doyOf(frameToMs(frameF))-1));return interp(GRIDS.avg,s,frameF)+off[doy];}
+  return interp(GRIDS[type],s,frameF);
+}
+function frameToMs(f){return START_MS+f*STEP_MS;}
+const seasonOf=ms=>TX().seasons[new Date(ms).getUTCMonth()];
+
+// ── annual means cache ──
+const annCache={};
+function annualOf(s,type){
+  const key=type+":"+s; if(annCache[key])return annCache[key];
+  const YEARS=Math.round(NF/FPY),a=[];
+  for(let y=0;y<YEARS;y++){let f0=Math.floor(y*FPY),f1=Math.min(NF,Math.floor((y+1)*FPY)),sum=0,n=0;
+    for(let f=f0;f<f1;f++){sum+=valueAt(s,f,type);n++;} a.push(n?sum/n:0);}
+  annCache[key]={a,mn:Math.min(...a),mx:Math.max(...a)}; return annCache[key];
+}
+
+// ── canvas ──
+const cv=document.getElementById("map"),ctx=cv.getContext("2d");
+let CSSW=0,CSSH=0,DPR=1;
+function resize(){DPR=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();CSSW=r.width;CSSH=r.height;
+  cv.width=CSSW*DPR;cv.height=CSSH*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);projInit(CSSW,CSSH);}
+
+// ── state ──
+let frameF=0,playing=false,speed=4,hover=-1,pinned=-1;
+const SPD_FPS=[0,8,13,21,34,54,86,138,210,320];
+const stnScreen=new Array(NS);
+
+const el=id=>document.getElementById(id);
+const q=s=>document.querySelector(s);
+function fmtVal(v,type){const m=typeMeta(type);return v.toFixed(m.dec)+m.unit;}
+function fmtDate(ms){const d=new Date(ms);
+  return LANG==="en" ? `${MON_EN[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`
+                     : `${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일`;}
+
+// ── render ──
+function draw(){
+  const cur=new Array(NS); for(let s=0;s<NS;s++)cur[s]=valueAt(s,frameF,fillType);
+  ctx.clearRect(0,0,CSSW,CSSH); ctx.lineJoin="round";
+  for(let i=0;i<NT;i++){const w=triW[i];let t=0;for(let s=0;s<NS;s++)t+=w[s]*cur[s];
+    const c=scaleColor(t,fillType),tr=TRI[i];
+    ctx.beginPath();ctx.moveTo(PX(tr[0][0]),PY(tr[0][1]));ctx.lineTo(PX(tr[1][0]),PY(tr[1][1]));ctx.lineTo(PX(tr[2][0]),PY(tr[2][1]));ctx.closePath();
+    ctx.fillStyle=rgb(c,TH.fillA);ctx.fill();ctx.strokeStyle=rgb(c,.85);ctx.lineWidth=0.6;ctx.stroke();}
+  ctx.save();ctx.shadowColor=TH.provGlow;ctx.shadowBlur=9*TH.glow+1;ctx.strokeStyle=TH.prov;ctx.lineWidth=1.1;
+  for(const ring of GEO.provinces){ctx.beginPath();for(let k=0;k<ring.length;k++){const x=PX(ring[k][0]),y=PY(ring[k][1]);k?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
+  ctx.restore();
+  for(let s=0;s<NS;s++){const x=PX(STN[s].lon),y=PY(STN[s].lat);stnScreen[s]=[x,y];
+    const c=scaleColor(cur[s],fillType),isH=s===hover,isP=s===pinned,R=isH?9:6.5;
+    ctx.save();ctx.shadowColor=rgb(c,.95);ctx.shadowBlur=(isH?26:16)*TH.glow+3;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fillStyle=rgb(c,1);ctx.fill();ctx.restore();
+    ctx.beginPath();ctx.arc(x,y,R+3.5,0,7);ctx.strokeStyle=isP?"#e9d5ff":(isH?TH.txt:rgb([160,180,220],.6));ctx.lineWidth=isP?2.2:1.2;ctx.stroke();
+    if(isH||isP){ctx.font="700 12px 'Segoe UI',sans-serif";ctx.textAlign="center";ctx.fillStyle=TH.txt;ctx.shadowColor=TH.bg;ctx.shadowBlur=4;ctx.fillText(cityName(STN[s].name),x,y-R-8);ctx.shadowBlur=0;}}
+  updateHUD();
+}
+function updateHUD(){const ms=frameToMs(frameF),d=new Date(ms);
+  el("yr").textContent=d.getUTCFullYear();
+  el("dt").textContent=`${String(d.getUTCMonth()+1).padStart(2,"0")}.${String(d.getUTCDate()).padStart(2,"0")}`;
+  el("season").textContent=seasonOf(ms);
+  const bd=el("badge"),fut=ms>=REF_MS;bd.textContent=fut?TX().pred:TX().obs;bd.className=fut?"b-pred":"b-obs";
+  el("timeVal").textContent=fmtDate(ms);el("time").value=frameF;
+  if(pinned>=0)drawPin(pinned);
+}
+
+// ── tooltip (all selected) ──
+function showTip(s){const tip=el("tip"),[x,y]=stnScreen[s],ms=frameToMs(frameF);
+  const rows=selOrder().map(k=>{const v=valueAt(s,frameF,k),c=scaleColor(v,k);
+    return `<div class="t-row"><span>${typeName(k)}</span><b style="color:${rgb(c)}">${fmtVal(v,k)}</b></div>`;}).join("");
+  tip.innerHTML=`<div class="t-name">${cityName(STN[s].name)}</div>${rows}<div class="t-sub">${fmtDate(ms)} · ${seasonOf(ms)}</div>`;
+  tip.style.left=x+"px";tip.style.top=(y-14)+"px";tip.classList.add("on");}
+const hideTip=()=>el("tip").classList.remove("on");
+
+// ── pin ──
+function drawPin(s){const ms=frameToMs(frameF),m=typeMeta(fillType),v=valueAt(s,frameF,fillType),c=scaleColor(v,fillType);
+  q("#pin .p-name").textContent=cityName(STN[s].name);q("#pin .p-name").style.color=rgb(c);
+  q("#pin .p-id").textContent=`${TX().stationId} ${STN[s].id}`;
+  q("#pin .p-typelbl").textContent="🗺 "+typeName(fillType);
+  const pv=q("#pin .p-val");pv.textContent=fmtVal(v,fillType);pv.style.color=rgb(c);pv.style.textShadow=`0 0 20px ${rgb(c,.55)}`;
+  q("#pin .p-date").textContent=fmtDate(ms);
+  // other selected types
+  const others=selOrder().filter(k=>k!==fillType);
+  q("#pin .p-list").innerHTML=others.map(k=>{const v2=valueAt(s,frameF,k),c2=scaleColor(v2,k);
+    return `<div class="pl-row"><span>${typeName(k)}</span><b style="color:${rgb(c2)}">${fmtVal(v2,k)}</b></div>`;}).join("");
+  // primary details
+  const sl=SLOPES[fillType][s];q("#pin .p-slope").textContent=`${sl>=0?"+":""}${(sl*10).toFixed(2)}${m.unit}${TX().perDec}`;
+  const cur=new Date(ms),cm=cur.getUTCMonth(),cd=cur.getUTCDate();let base=0,n=0;
+  for(let y=1970;y<1975;y++){let idx=Math.round((Date.UTC(y,cm,cd)-START_MS)/STEP_MS);idx=Math.max(0,Math.min(NF-1,idx));base+=valueAt(s,idx,fillType);n++;}
+  base/=n;const dv=v-base;const de=q("#pin .p-delta");de.textContent=`${dv>=0?"+":""}${dv.toFixed(m.dec)}${m.unit}`;
+  de.style.color=dv>=0?"#fca5a5":"#7dd3fc";
+  q("#pin .p-season").textContent=seasonOf(ms);
+  q("#pin .p-spark-lbl").textContent=TX().annual(typeName(fillType));
+  drawSpark(s);}
+function drawSpark(s){const sc=el("spark"),g=sc.getContext("2d"),W=sc.width,H=sc.height,pad=4;
+  g.clearRect(0,0,W,H);const {a,mn,mx}=annualOf(s,fillType),n=a.length,rng=(mx-mn)||1;
+  const xk=i=>pad+i/(n-1)*(W-2*pad),yk=v=>H-pad-(v-mn)/rng*(H-2*pad);
+  g.beginPath();g.moveTo(xk(0),H);for(let i=0;i<n;i++)g.lineTo(xk(i),yk(a[i]));g.lineTo(xk(n-1),H);g.closePath();
+  g.fillStyle="rgba(168,85,247,.14)";g.fill();
+  g.beginPath();for(let i=0;i<n;i++){const x=xk(i),y=yk(a[i]);i?g.lineTo(x,y):g.moveTo(x,y);}g.strokeStyle="#c084fc";g.lineWidth=1.6;g.stroke();
+  const cf=frameF/NF*(n-1),cx=xk(cf),cy=yk(a[Math.min(n-1,Math.round(cf))]);
+  g.beginPath();g.moveTo(cx,pad);g.lineTo(cx,H-pad);g.strokeStyle="rgba(150,160,190,.45)";g.lineWidth=1;g.stroke();
+  g.beginPath();g.arc(cx,cy,3,0,7);g.fillStyle=TH.txt;g.fill();}
+function openPin(s){pinned=s;el("pin").classList.add("on");draw();}
+function closePin(){pinned=-1;el("pin").classList.remove("on");draw();}
+
+// ── legend & type chips ──
+function buildLegend(){const lc=el("legbar"),g=lc.getContext("2d"),rg=RANGES[fillType],W=lc.width;
+  for(let x=0;x<W;x++){const v=rg[0]+(x/(W-1))*(rg[1]-rg[0]);g.fillStyle=rgb(scaleColor(v,fillType));g.fillRect(x,0,1,10);}
+  const m=typeMeta(fillType);el("legtype").textContent=typeName(fillType);
+  el("legmin").textContent=rg[0].toFixed(0)+m.unit;el("legmax").textContent=rg[1].toFixed(0)+m.unit;}
+// ── interaction ──
+function pickStation(mx,my){let best=-1,bd=1e9;for(let s=0;s<NS;s++){const p=stnScreen[s];if(!p)continue;const dx=mx-p[0],dy=my-p[1],d=dx*dx+dy*dy;if(d<bd){bd=d;best=s;}}return bd<=24*24?best:-1;}
+cv.addEventListener("mousemove",e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,s=pickStation(mx,my);
+  if(s!==hover){hover=s;if(!playing)draw();}
+  if(s>=0){showTip(s);cv.style.cursor="pointer";}else{hideTip();cv.style.cursor="default";}});
+cv.addEventListener("mouseleave",()=>{hover=-1;hideTip();if(!playing)draw();});
+cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),s=pickStation(e.clientX-r.left,e.clientY-r.top);if(s>=0)openPin(s);});
+q("#pin .p-x").addEventListener("click",closePin);
+el("time").addEventListener("input",e=>{frameF=+e.target.value;draw();});
+function setSpeed(v){speed=v;el("speed").value=v;el("spdVal").textContent=`${v} / 9  (${SPD_FPS[v]}f/s)`;}
+el("speed").addEventListener("input",e=>setSpeed(+e.target.value));
+el("play").addEventListener("click",togglePlay);
+window.addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();togglePlay();}else if(e.key>="1"&&e.key<="9")setSpeed(+e.key);});
+
+// ── animation (time-based interval) ──
+let last=0;
+function setPlaying(p){playing=p;el("play").textContent=p?"❚❚":"▶";if(p)last=performance.now();}
+function togglePlay(){setPlaying(!playing);}
+function tick(){if(!playing)return;const now=performance.now();let dt=(now-last)/1000;last=now;if(dt>0.3)dt=0.3;
+  frameF+=SPD_FPS[speed]*dt;if(frameF>=NF-1){frameF=NF-1;setPlaying(false);}draw();}
+setInterval(tick,33);
+
+function applyLang(l){
+  LANG = I18N[l] ? l : "ko";
+  el("hint").innerHTML = TX().hint;
+  var a=q("#pin .l-trend"); if(a)a.textContent=TX().trend;
+  var b=q("#pin .l-vs"); if(b)b.textContent=TX().vs1970;
+  var cc=q("#pin .l-season"); if(cc)cc.textContent=TX().season;
+  var lt=q(".l-time"); if(lt)lt.textContent=TX().time;
+  var ls=q(".l-speed"); if(ls)ls.textContent=TX().speed;
+  var lp=q(".l-playspeed"); if(lp)lp.textContent=TX().playspeed;
+  buildLegend(); draw();
+}
+
+// ── boot ──
+function boot(){
+  applyTheme(THEME0); resize(); el("time").max=NF-1; setSpeed(4);
+  const mf=location.hash.match(/f=(\d+)/);if(mf)frameF=Math.min(NF-1,+mf[1]);
+  const mth=location.hash.match(/theme=(\w+)/);if(mth&&THEMES[mth[1]])applyTheme(mth[1]);
+  const ml=location.hash.match(/lang=(\w+)/);if(ml&&I18N[ml[1]])LANG=ml[1];
+  applyLang(LANG);
+  buildLegend();draw();
+  const mp=location.hash.match(/p=(\d+)/);
+  openPin(mp?Math.min(NS-1,+mp[1]):0);   // 기본으로 서울(첫 관측소) 상세창 고정
+}
+window.addEventListener("resize",()=>{resize();draw();});
+window.addEventListener("message",e=>{if(e.data&&e.data.climyTheme&&THEMES[e.data.climyTheme])applyTheme(e.data.climyTheme);});
+boot();
+</script>
